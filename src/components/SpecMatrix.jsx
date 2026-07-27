@@ -128,8 +128,16 @@ export default function SpecMatrix({
           background-color: #e8efff;
         }
 
-        /* --- Print --- */
+        /* --- Print ---
+           Isolate the widget on print: hide the entire host document (this
+           may be a WordPress page, not just this app) and reveal only
+           .spec-container, so embedding never bleeds unrelated page content
+           into the printout. */
         @media print {
+          body * { visibility: hidden !important; }
+          .spec-container, .spec-container * { visibility: visible !important; }
+          .spec-container { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; }
+
           .tabs-bar, .visitor-controls, header, footer, button, nav { display: none !important; }
           body, .spec-container { padding: 0 !important; margin: 0 !important; background: #fff !important; font-family: var(--font-family) !important; color: var(--font-color) !important; }
           div { overflow: visible !important; }
