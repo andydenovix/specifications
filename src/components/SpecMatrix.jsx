@@ -115,12 +115,15 @@ export default function SpecMatrix({
     const headerFontColor = rootStyle.getPropertyValue('--header-font-color').trim() || '#334155';
     const fontFamily = rootStyle.getPropertyValue('--font-family').trim() || 'system-ui, sans-serif';
 
+    // A zero-size iframe has no layout, and some browsers refuse to print it —
+    // silently falling back to printing the top-level page instead. Give it a
+    // real page-sized box and push it off-screen rather than collapsing it.
     const iframe = document.createElement('iframe');
     iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
+    iframe.style.top = '-10000px';
+    iframe.style.left = '-10000px';
+    iframe.style.width = '21cm';
+    iframe.style.height = '29.7cm';
     iframe.style.border = '0';
     document.body.appendChild(iframe);
 
