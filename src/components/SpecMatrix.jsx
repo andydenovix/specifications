@@ -98,6 +98,9 @@ export default function SpecMatrix({
   // the host page/theme/plugins define can win the cascade and reveal content
   // outside the table. Building a standalone document with just the table sidesteps
   // that entirely — nothing from the host page exists in it to leak into the printout.
+  // Uses a hidden iframe rather than window.open(): popup-blocker extensions
+  // (mostly disabled in incognito, which is why this worked there but not in a
+  // normal window) treat window.open() as a popup and close it instantly.
   const handlePrint = () => {
     const table = document.getElementById('spec-matrix-table');
     if (!table) {
@@ -112,13 +115,22 @@ export default function SpecMatrix({
     const headerFontColor = rootStyle.getPropertyValue('--header-font-color').trim() || '#334155';
     const fontFamily = rootStyle.getPropertyValue('--font-family').trim() || 'system-ui, sans-serif';
 
-    const printWindow = window.open('', '_blank', 'width=1100,height=800');
-    if (!printWindow) {
-      window.print();
-      return;
-    }
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
 
-    printWindow.document.write(`<!DOCTYPE html>
+    const cleanup = () => {
+      if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+    };
+
+    const doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write(`<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
@@ -136,12 +148,11 @@ export default function SpecMatrix({
 </head>
 <body>${table.outerHTML}</body>
 </html>`);
-    printWindow.document.close();
-    printWindow.onload = () => {
-      printWindow.focus();
-      printWindow.print();
-      printWindow.close();
-    };
+    doc.close();
+
+    iframe.contentWindow.focus();
+    iframe.contentWindow.print();
+    setTimeout(cleanup, 1000);
   };
 
   return (
