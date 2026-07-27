@@ -93,6 +93,57 @@ export default function SpecMatrix({
   const isAnyFilterActive = filterModes.length > 0 || filterThroughput !== 'all' || filterOptics.length > 0 || filterMag !== 'all';
   const showFilters = activeTab === 'Spectrophotometers / Fluorometers' || activeTab === 'Cell Counters' || activeTab === 'Squid Pipette';
 
+  // Printing via window.print() on the live document doesn't work reliably when
+  // embedded: the widget shares the host page's DOM, so any @media print rules
+  // the host page/theme/plugins define can win the cascade and reveal content
+  // outside the table. Building a standalone document with just the table sidesteps
+  // that entirely — nothing from the host page exists in it to leak into the printout.
+  const handlePrint = () => {
+    const table = document.getElementById('spec-matrix-table');
+    if (!table) {
+      window.print();
+      return;
+    }
+
+    const rootStyle = getComputedStyle(document.documentElement);
+    const primary = rootStyle.getPropertyValue('--primary-color').trim() || '#0056b3';
+    const secondary = rootStyle.getPropertyValue('--secondary-color').trim() || '#f8f9fa';
+    const fontColor = rootStyle.getPropertyValue('--font-color').trim() || '#1e293b';
+    const headerFontColor = rootStyle.getPropertyValue('--header-font-color').trim() || '#334155';
+    const fontFamily = rootStyle.getPropertyValue('--font-family').trim() || 'system-ui, sans-serif';
+
+    const printWindow = window.open('', '_blank', 'width=1100,height=800');
+    if (!printWindow) {
+      window.print();
+      return;
+    }
+
+    printWindow.document.write(`<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>${activeTab || 'Specification Comparison'}</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; font-family: ${fontFamily}; color: ${fontColor}; background: #fff; }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  th, td { border: 1px solid #cbd5e1; padding: 8px 10px; word-break: break-word; text-align: left; }
+  th { color: ${headerFontColor}; background-color: ${secondary}; font-weight: 700; }
+  td { color: ${fontColor}; }
+  tr.category-row { background-color: #f1f5f9; }
+  a { color: ${primary}; }
+</style>
+</head>
+<body>${table.outerHTML}</body>
+</html>`);
+    printWindow.document.close();
+    printWindow.onload = () => {
+      printWindow.focus();
+      printWindow.print();
+      printWindow.close();
+    };
+  };
+
   return (
     <div className="spec-container" style={{ padding: '24px', fontFamily: 'var(--font-family)', color: 'var(--font-color)', background: '#fff', minHeight: isEmbed ? undefined : '100vh' }}>
 
@@ -188,7 +239,7 @@ export default function SpecMatrix({
             setFilterOptics([]);
             setFilterMag('all');
           }}
-          onPrint={() => window.print()}
+          onPrint={handlePrint}
         />
       )}
 
