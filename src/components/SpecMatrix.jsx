@@ -136,10 +136,11 @@ export default function SpecMatrix({
 <meta charset="utf-8">
 <title>${activeTab || 'Specification Comparison'}</title>
 <style>
+  @page { margin: 10mm; }
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 24px; font-family: ${fontFamily}; color: ${fontColor}; background: #fff; }
-  table { width: 100%; border-collapse: collapse; font-size: 11px; }
-  th, td { border: 1px solid #cbd5e1; padding: 8px 10px; word-break: break-word; text-align: left; }
+  body { margin: 0; padding: 12px; font-family: ${fontFamily}; color: ${fontColor}; background: #fff; }
+  table { width: 100%; border-collapse: collapse; font-size: 8px; line-height: 1.25; }
+  th, td { border: 1px solid #cbd5e1; padding: 3px 5px; word-break: break-word; text-align: left; }
   th { color: ${headerFontColor}; background-color: ${secondary}; font-weight: 700; }
   td { color: ${fontColor}; }
   tr.category-row { background-color: #f1f5f9; }
