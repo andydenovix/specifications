@@ -115,15 +115,22 @@ export default function SpecMatrix({
     const headerFontColor = rootStyle.getPropertyValue('--header-font-color').trim() || '#334155';
     const fontFamily = rootStyle.getPropertyValue('--font-family').trim() || 'system-ui, sans-serif';
 
+    // Wide tables (many product columns) get cramped and word-wrap heavily in
+    // portrait — switch to landscape automatically once there's more than a
+    // handful of columns, rather than making the person printing figure that out.
+    const columnCount = table.querySelectorAll('thead th').length;
+    const landscape = columnCount > 4;
+
     // A zero-size iframe has no layout, and some browsers refuse to print it —
     // silently falling back to printing the top-level page instead. Give it a
-    // real page-sized box and push it off-screen rather than collapsing it.
+    // real page-sized box (matching the chosen orientation) and push it
+    // off-screen rather than collapsing it.
     const iframe = document.createElement('iframe');
     iframe.style.position = 'fixed';
     iframe.style.top = '-10000px';
     iframe.style.left = '-10000px';
-    iframe.style.width = '21cm';
-    iframe.style.height = '29.7cm';
+    iframe.style.width = landscape ? '29.7cm' : '21cm';
+    iframe.style.height = landscape ? '21cm' : '29.7cm';
     iframe.style.border = '0';
     document.body.appendChild(iframe);
 
@@ -139,7 +146,7 @@ export default function SpecMatrix({
 <meta charset="utf-8">
 <title>${activeTab || 'Specification Comparison'}</title>
 <style>
-  @page { margin: 10mm; }
+  @page { margin: 10mm; size: ${landscape ? 'landscape' : 'portrait'}; }
   * { box-sizing: border-box; }
   body { margin: 0; padding: 12px; font-family: ${fontFamily}; color: ${fontColor}; background: #fff; }
   table { width: 100%; border-collapse: collapse; font-size: 8px; line-height: 1.25; }
