@@ -115,6 +115,12 @@ export default function AdminPortal({
             <span>{isSyncing ? '⌛' : '🔄'}</span> {isSyncing ? 'Publishing...' : 'Sync Google Sheet'}
           </button>
           <a
+            href="https://comparison-matrix.netlify.app/admin/apps"
+            style={{ padding: '10px 18px', backgroundColor: '#fff', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', fontWeight: '600', fontSize: '13px', color: '#334155', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+          >
+            ← Marketing Apps
+          </a>
+          <a
             href="https://docs.google.com/spreadsheets/d/1itRN0ghY_ipkYwCnrHhhbMpYy1-no8DQUJYD0Xrj2pM"
             target="_blank"
             rel="noopener noreferrer"
