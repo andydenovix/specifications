@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase';
 import specData from '../assets/specData.json';
+import { PRODUCT_METADATA } from '../config/products';
 import SpecMatrix from './SpecMatrix';
 
 export default function SpecEmbed({ tab }) {
@@ -15,6 +16,7 @@ export default function SpecEmbed({ tab }) {
   const [hiddenItems, setHiddenItems] = useState({});
   const [categoryOrder, setCategoryOrder] = useState({});
   const [featureOrder, setFeatureOrder] = useState({});
+  const [productMetadataOverrides, setProductMetadataOverrides] = useState({});
 
   useEffect(() => {
     const unsubTheme = onSnapshot(doc(db, 'app_theme', 'colors'), (snap) => {
@@ -40,13 +42,20 @@ export default function SpecEmbed({ tab }) {
       if (snap.exists()) setFeatureOrder(snap.data());
     });
 
+    const unsubProductMetadata = onSnapshot(doc(db, 'app_settings', 'product_metadata'), (snap) => {
+      if (snap.exists()) setProductMetadataOverrides(snap.data());
+    });
+
     return () => {
       unsubTheme();
       unsubVisibility();
       unsubCategoryOrder();
       unsubFeatureOrder();
+      unsubProductMetadata();
     };
   }, []);
+
+  const productMetadata = { ...PRODUCT_METADATA, ...productMetadataOverrides };
 
   const rawRows = specData[tab] || [];
 
@@ -102,6 +111,7 @@ export default function SpecEmbed({ tab }) {
       groupedCategories={groupedCategories}
       activeSortedCategories={activeSortedCategories}
       hiddenItems={hiddenItems}
+      productMetadata={productMetadata}
       isEmbed
     />
   );

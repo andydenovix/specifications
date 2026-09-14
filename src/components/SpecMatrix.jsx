@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { PRODUCT_METADATA } from '../config/products';
 import FilterControls from './FilterControls';
 
 const mdLink = /^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/;
@@ -34,6 +33,7 @@ export default function SpecMatrix({
   groupedCategories,
   activeSortedCategories,
   hiddenItems,
+  productMetadata = {},
   isEmbed = false,
 }) {
   const [filterModes, setFilterModes] = useState([]);
@@ -68,7 +68,7 @@ export default function SpecMatrix({
   const visibleProducts = allProducts.filter(product => !hiddenItems[product]);
 
   const productsToRender = visibleProducts.filter(product => {
-    const meta = PRODUCT_METADATA[product] || { type: 'fallback' };
+    const meta = productMetadata[product] || { type: 'fallback' };
     if (meta.type === 'fallback') return true;
 
     if (activeTab === 'Spectrophotometers / Fluorometers' && meta.type === 'spec') {
@@ -271,7 +271,7 @@ export default function SpecMatrix({
             <tr style={{ backgroundColor: 'var(--secondary-color)' }}>
               <th style={{ padding: '16px', borderBottom: '2px solid #cbd5e1', color: 'var(--header-font-color)', fontWeight: '700', width: '25%' }}>{featureLabel}</th>
               {productsToRender.map(product => {
-                const meta = PRODUCT_METADATA[product];
+                const meta = productMetadata[product];
                 const isOptionalFluorescence =
                   activeTab === 'Spectrophotometers / Fluorometers' &&
                   filterModes.includes('Fluorescence') &&

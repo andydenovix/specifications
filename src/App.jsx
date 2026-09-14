@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
-import { doc, onSnapshot, updateDoc } from 'firebase/firestore';
+import { doc, onSnapshot, updateDoc, setDoc } from 'firebase/firestore';
 import { signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from 'firebase/auth';
 import { db, auth } from './firebase';
 import specData from './assets/specData.json';
+import { PRODUCT_METADATA } from './config/products';
 import AdminLogin from './components/AdminLogin';
 import AdminPortal from './components/AdminPortal';
 import SpecMatrix from './components/SpecMatrix';
@@ -36,6 +37,7 @@ function App() {
   const [hiddenItems, setHiddenItems] = useState({});
   const [categoryOrder, setCategoryOrder] = useState({});
   const [featureOrder, setFeatureOrder] = useState({});
+  const [productMetadataOverrides, setProductMetadataOverrides] = useState({});
   const [user, setUser] = useState(null);
   const [authError, setAuthError] = useState('');
 
@@ -63,6 +65,10 @@ function App() {
       if (snap.exists()) setFeatureOrder(snap.data());
     });
 
+    const unsubProductMetadata = onSnapshot(doc(db, 'app_settings', 'product_metadata'), (snap) => {
+      if (snap.exists()) setProductMetadataOverrides(snap.data());
+    });
+
     const unsubAuth = onAuthStateChanged(auth, (currentUser) => {
       if (currentUser?.email && !currentUser.email.toLowerCase().endsWith('@denovix.com')) {
         signOut(auth);
@@ -78,11 +84,14 @@ function App() {
       unsubVisibility();
       unsubCategoryOrder();
       unsubFeatureOrder();
+      unsubProductMetadata();
       unsubAuth();
     };
   }, []);
 
   // --- Data derivation ---
+
+  const productMetadata = { ...PRODUCT_METADATA, ...productMetadataOverrides };
 
   const rawRows = specData[activeTab] || [];
   if (rawRows.length === 0) {
@@ -154,6 +163,10 @@ function App() {
     await updateDoc(doc(db, 'app_theme', 'colors'), { [field]: value });
   };
 
+  const updateProductMetadata = async (productName, metadata) => {
+    await setDoc(doc(db, 'app_settings', 'product_metadata'), { [productName]: metadata }, { merge: true });
+  };
+
   // --- Routing ---
 
   if (isAdminView) {
@@ -175,6 +188,8 @@ function App() {
         groupedCategories={groupedCategories}
         categoryOrder={categoryOrder}
         featureOrder={featureOrder}
+        productMetadata={productMetadata}
+        updateProductMetadata={updateProductMetadata}
         currentTabs={currentTabs}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -199,6 +214,7 @@ function App() {
       groupedCategories={groupedCategories}
       activeSortedCategories={activeSortedCategories}
       hiddenItems={hiddenItems}
+      productMetadata={productMetadata}
     />
   );
 }

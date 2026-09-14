@@ -3,6 +3,10 @@ import { doc, setDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { FONT_OPTIONS } from '../config/products';
 
+const SPEC_MODES = ['Microvolume UV-Vis', 'Cuvette UV-Vis', 'Fluorescence'];
+const COUNTER_OPTICS = ['Brightfield', 'Fluorescence'];
+const COUNTER_MAGNIFICATIONS = ['Standard Magnification', 'High Magnification'];
+
 export default function AdminPortal({
   theme,
   hiddenItems,
@@ -11,6 +15,8 @@ export default function AdminPortal({
   groupedCategories,
   categoryOrder,
   featureOrder,
+  productMetadata,
+  updateProductMetadata,
   currentTabs,
   activeTab,
   setActiveTab,
@@ -86,6 +92,46 @@ export default function AdminPortal({
       ...featureOrder,
       [`${activeTab}__${categoryName}`]: list.map(item => item.featureName),
     }, { merge: true });
+  };
+
+  const getSpecMeta = (product) => {
+    const meta = productMetadata[product];
+    return meta?.type === 'spec' ? meta : { type: 'spec', modes: [], optionalModes: [], multi: false };
+  };
+
+  const getCounterMeta = (product) => {
+    const meta = productMetadata[product];
+    return meta?.type === 'counter' ? meta : { type: 'counter', optics: [], magnification: [] };
+  };
+
+  // Cycles a mode through off -> core -> optional -> off
+  const cycleSpecMode = (product, mode) => {
+    const meta = getSpecMeta(product);
+    const modes = meta.modes || [];
+    const optionalModes = meta.optionalModes || [];
+    if (!modes.includes(mode) && !optionalModes.includes(mode)) {
+      updateProductMetadata(product, { ...meta, modes: [...modes, mode] });
+    } else if (modes.includes(mode)) {
+      updateProductMetadata(product, { ...meta, modes: modes.filter(m => m !== mode), optionalModes: [...optionalModes, mode] });
+    } else {
+      updateProductMetadata(product, { ...meta, optionalModes: optionalModes.filter(m => m !== mode) });
+    }
+  };
+
+  const toggleSpecMulti = (product) => {
+    const meta = getSpecMeta(product);
+    updateProductMetadata(product, { ...meta, multi: !meta.multi });
+  };
+
+  const toggleCounterOptic = (product, optic) => {
+    const meta = getCounterMeta(product);
+    const optics = meta.optics || [];
+    updateProductMetadata(product, { ...meta, optics: optics.includes(optic) ? optics.filter(o => o !== optic) : [...optics, optic] });
+  };
+
+  const setCounterMagnification = (product, mag) => {
+    const meta = getCounterMeta(product);
+    updateProductMetadata(product, { ...meta, magnification: [mag] });
   };
 
   const EMBED_JS_URL = 'https://denovixspecs.netlify.app/spec-embed.js';
@@ -267,6 +313,75 @@ export default function AdminPortal({
         </div>
 
       </div>
+
+      {/* Filter Tags — drives the visitor-facing filter pills above the public table */}
+      {(activeTab === 'Spectrophotometers / Fluorometers' || activeTab === 'Cell Counters') && (
+        <div style={{ background: '#fff', padding: '24px', borderRadius: '12px', border: '1px solid #e2e8f0', marginTop: '32px' }}>
+          <h3 style={{ marginTop: '0', marginBottom: '4px', fontSize: '16px', fontWeight: '700' }}>🎯 Filter Tags</h3>
+          <p style={{ margin: '0 0 16px 0', color: '#64748b', fontSize: '12px' }}>
+            Tag each product so the visitor-facing filters above the public table know which options it matches. Untagged products are always shown, regardless of filter selection.
+          </p>
+
+          {activeTab === 'Spectrophotometers / Fluorometers' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {allProducts.map(product => {
+                const meta = getSpecMeta(product);
+                return (
+                  <div key={product} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px', padding: '12px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
+                    <span style={{ fontSize: '13px', fontWeight: '700', color: '#1e293b', minWidth: '150px' }}>{product}</span>
+                    {SPEC_MODES.map(mode => {
+                      const state = meta.modes.includes(mode) ? 'core' : meta.optionalModes.includes(mode) ? 'optional' : 'off';
+                      const label = state === 'core' ? `✓ ${mode}` : state === 'optional' ? `± ${mode} (optional)` : `+ ${mode}`;
+                      const bg = state === 'core' ? 'var(--primary-color)' : state === 'optional' ? '#fef3c7' : '#f1f5f9';
+                      const color = state === 'core' ? '#fff' : state === 'optional' ? '#92400e' : '#475569';
+                      return (
+                        <button key={mode} onClick={() => cycleSpecMode(product, mode)} style={{ padding: '6px 12px', borderRadius: '14px', border: 'none', background: bg, color, fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}>
+                          {label}
+                        </button>
+                      );
+                    })}
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#475569', fontWeight: '600', marginLeft: 'auto', cursor: 'pointer' }}>
+                      <input type="checkbox" checked={!!meta.multi} onChange={() => toggleSpecMulti(product)} />
+                      Multi-sample
+                    </label>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {activeTab === 'Cell Counters' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {allProducts.map(product => {
+                const meta = getCounterMeta(product);
+                return (
+                  <div key={product} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px', padding: '12px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
+                    <span style={{ fontSize: '13px', fontWeight: '700', color: '#1e293b', minWidth: '150px' }}>{product}</span>
+                    {COUNTER_OPTICS.map(optic => {
+                      const isOn = (meta.optics || []).includes(optic);
+                      return (
+                        <button key={optic} onClick={() => toggleCounterOptic(product, optic)} style={{ padding: '6px 12px', borderRadius: '14px', border: 'none', background: isOn ? 'var(--primary-color)' : '#f1f5f9', color: isOn ? '#fff' : '#475569', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}>
+                          {isOn ? '✓' : '+'} {optic}
+                        </button>
+                      );
+                    })}
+                    <div style={{ display: 'flex', gap: '6px', marginLeft: 'auto' }}>
+                      {COUNTER_MAGNIFICATIONS.map(mag => {
+                        const isOn = (meta.magnification || []).includes(mag);
+                        return (
+                          <button key={mag} onClick={() => setCounterMagnification(product, mag)} style={{ padding: '6px 12px', borderRadius: '14px', border: '1px solid', borderColor: isOn ? 'var(--primary-color)' : '#e2e8f0', background: isOn ? 'var(--primary-color)' : '#fff', color: isOn ? '#fff' : '#475569', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}>
+                            {mag.replace(' Magnification', '')}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
