@@ -17,6 +17,7 @@ export default function SpecEmbed({ tab }) {
   const [categoryOrder, setCategoryOrder] = useState({});
   const [featureOrder, setFeatureOrder] = useState({});
   const [productMetadataOverrides, setProductMetadataOverrides] = useState({});
+  const [utmParams, setUtmParams] = useState({});
 
   useEffect(() => {
     const unsubTheme = onSnapshot(doc(db, 'app_theme', 'colors'), (snap) => {
@@ -46,12 +47,17 @@ export default function SpecEmbed({ tab }) {
       if (snap.exists()) setProductMetadataOverrides(snap.data());
     });
 
+    const unsubUtmParams = onSnapshot(doc(db, 'app_settings', 'utm_params'), (snap) => {
+      if (snap.exists()) setUtmParams(snap.data());
+    });
+
     return () => {
       unsubTheme();
       unsubVisibility();
       unsubCategoryOrder();
       unsubFeatureOrder();
       unsubProductMetadata();
+      unsubUtmParams();
     };
   }, []);
 
@@ -112,6 +118,7 @@ export default function SpecEmbed({ tab }) {
       activeSortedCategories={activeSortedCategories}
       hiddenItems={hiddenItems}
       productMetadata={productMetadata}
+      utmParams={utmParams}
       isEmbed
     />
   );

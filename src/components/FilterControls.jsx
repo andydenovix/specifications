@@ -62,6 +62,7 @@ export default function FilterControls({
   isAnyFilterActive,
   onClearFilters,
   onPrint,
+  utm = {},
 }) {
   const [isExpanded, setIsExpanded] = useState(true);
 
@@ -93,6 +94,10 @@ export default function FilterControls({
       const cfProduct = CF7_PRODUCT_OPTION[productsToRender[0]];
       if (cfProduct) params.set('spec_product', cfProduct);
     }
+    // UTM tags — configured per tab/snippet in the admin portal
+    if (utm.source) params.set('utm_source', utm.source);
+    if (utm.medium) params.set('utm_medium', utm.medium);
+    if (utm.campaign) params.set('utm_campaign', utm.campaign);
     window.open(`${QUOTE_PAGE_URL}?${params.toString()}`, '_blank');
   };
 

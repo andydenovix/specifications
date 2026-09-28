@@ -34,6 +34,7 @@ export default function SpecMatrix({
   activeSortedCategories,
   hiddenItems,
   productMetadata = {},
+  utmParams = {},
   isEmbed = false,
 }) {
   const [filterModes, setFilterModes] = useState([]);
@@ -262,6 +263,7 @@ export default function SpecMatrix({
             setFilterMag('all');
           }}
           onPrint={handlePrint}
+          utm={utmParams[activeTab] || {}}
         />
       )}
 

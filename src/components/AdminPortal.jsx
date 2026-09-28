@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { doc, setDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { FONT_OPTIONS } from '../config/products';
@@ -17,6 +17,8 @@ export default function AdminPortal({
   featureOrder,
   productMetadata,
   updateProductMetadata,
+  utmParams,
+  updateUtmParams,
   currentTabs,
   activeTab,
   setActiveTab,
@@ -220,15 +222,21 @@ export default function AdminPortal({
           The <code style={{ background: '#f1f5f9', padding: '1px 5px', borderRadius: '4px', fontFamily: 'monospace' }}>spec-embed.js</code> script
           URL is the same on every page; only the <code style={{ background: '#f1f5f9', padding: '1px 5px', borderRadius: '4px', fontFamily: 'monospace' }}>data-spec-tab</code> value changes.
           New product lines appear here automatically when added to the sheet.
+          Set UTM Source / Medium / Campaign below to tag the "Request Quote" link for each snippet.
         </p>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           {currentTabs.map((tab) => (
-            <EmbedRow
-              key={tab}
-              label={tab}
-              snippet={generateEmbedSnippet(tab)}
-              preview={`data-spec-tab="${tab}"`}
-            />
+            <div key={tab} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <EmbedRow
+                label={tab}
+                snippet={generateEmbedSnippet(tab)}
+                preview={`data-spec-tab="${tab}"`}
+              />
+              <UtmFields
+                values={utmParams[tab] || {}}
+                onChange={(field, value) => updateUtmParams(tab, field, value)}
+              />
+            </div>
           ))}
         </div>
       </div>
@@ -382,6 +390,44 @@ export default function AdminPortal({
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+function UtmFields({ values, onChange }) {
+  const [local, setLocal] = useState({
+    source: values.source || '',
+    medium: values.medium || '',
+    campaign: values.campaign || '',
+  });
+
+  useEffect(() => {
+    setLocal({ source: values.source || '', medium: values.medium || '', campaign: values.campaign || '' });
+  }, [values.source, values.medium, values.campaign]);
+
+  const commit = (field) => {
+    if (local[field] !== (values[field] || '')) onChange(field, local[field]);
+  };
+
+  return (
+    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', padding: '0 2px' }}>
+      {[
+        { id: 'source', label: 'UTM Source', placeholder: 'e.g. wordpress' },
+        { id: 'medium', label: 'UTM Medium', placeholder: 'e.g. embed' },
+        { id: 'campaign', label: 'UTM Campaign', placeholder: 'e.g. spring-promo' },
+      ].map(({ id, label, placeholder }) => (
+        <div key={id} style={{ flex: '1', minWidth: '160px' }}>
+          <label style={{ display: 'block', fontSize: '11px', fontWeight: '600', color: '#94a3b8', marginBottom: '3px', textTransform: 'uppercase' }}>{label}</label>
+          <input
+            type="text"
+            value={local[id]}
+            placeholder={placeholder}
+            onChange={(e) => setLocal({ ...local, [id]: e.target.value })}
+            onBlur={() => commit(id)}
+            style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #e2e8f0', fontSize: '12px', boxSizing: 'border-box' }}
+          />
+        </div>
+      ))}
     </div>
   );
 }

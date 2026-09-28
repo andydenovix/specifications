@@ -38,6 +38,7 @@ function App() {
   const [categoryOrder, setCategoryOrder] = useState({});
   const [featureOrder, setFeatureOrder] = useState({});
   const [productMetadataOverrides, setProductMetadataOverrides] = useState({});
+  const [utmParams, setUtmParams] = useState({});
   const [user, setUser] = useState(null);
   const [authError, setAuthError] = useState('');
 
@@ -69,6 +70,10 @@ function App() {
       if (snap.exists()) setProductMetadataOverrides(snap.data());
     });
 
+    const unsubUtmParams = onSnapshot(doc(db, 'app_settings', 'utm_params'), (snap) => {
+      if (snap.exists()) setUtmParams(snap.data());
+    });
+
     const unsubAuth = onAuthStateChanged(auth, (currentUser) => {
       if (currentUser?.email && !currentUser.email.toLowerCase().endsWith('@denovix.com')) {
         signOut(auth);
@@ -85,6 +90,7 @@ function App() {
       unsubCategoryOrder();
       unsubFeatureOrder();
       unsubProductMetadata();
+      unsubUtmParams();
       unsubAuth();
     };
   }, []);
@@ -167,6 +173,12 @@ function App() {
     await setDoc(doc(db, 'app_settings', 'product_metadata'), { [productName]: metadata }, { merge: true });
   };
 
+  const updateUtmParams = async (tabName, field, value) => {
+    await setDoc(doc(db, 'app_settings', 'utm_params'), {
+      [tabName]: { ...utmParams[tabName], [field]: value },
+    }, { merge: true });
+  };
+
   // --- Routing ---
 
   if (isAdminView) {
@@ -190,6 +202,8 @@ function App() {
         featureOrder={featureOrder}
         productMetadata={productMetadata}
         updateProductMetadata={updateProductMetadata}
+        utmParams={utmParams}
+        updateUtmParams={updateUtmParams}
         currentTabs={currentTabs}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -215,6 +229,7 @@ function App() {
       activeSortedCategories={activeSortedCategories}
       hiddenItems={hiddenItems}
       productMetadata={productMetadata}
+      utmParams={utmParams}
     />
   );
 }
