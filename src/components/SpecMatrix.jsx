@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import FilterControls from './FilterControls';
 
 const mdLink = /^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/;
@@ -71,6 +71,20 @@ export default function SpecMatrix({
   // fit the content, so a height tied to its viewport would keep shrinking).
   const inIframe = typeof window !== 'undefined' && window.self !== window.top;
   const fixedHeader = isEmbed || !inIframe;
+
+  // Category rows stick just below the header row, so they need its height — which varies with
+  // long product names and badges, so measure it.
+  const theadRef = useRef(null);
+  const [headHeight, setHeadHeight] = useState(0);
+  useEffect(() => {
+    const el = theadRef.current;
+    if (!el) return;
+    const update = () => setHeadHeight(el.getBoundingClientRect().height);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const visibleProducts = allProducts.filter(product => !hiddenItems[product]);
 
@@ -181,11 +195,18 @@ export default function SpecMatrix({
         #spec-matrix-table thead th {
           position: sticky;
           top: 0;
-          z-index: 2;
+          z-index: 3;
           background-color: var(--secondary-color);
         }
         #spec-matrix-table thead th:first-child {
-          z-index: 3;
+          z-index: 4;
+        }
+        /* Category rows stick below the header; each one is pushed off by the next. */
+        #spec-matrix-table tbody tr.category-row td {
+          position: sticky;
+          top: var(--spec-head-h, 0px);
+          z-index: 2;
+          background-color: #f1f5f9;
         }
         #spec-matrix-table tbody tr:not(.category-row) td:first-child {
           position: sticky;
@@ -278,8 +299,8 @@ export default function SpecMatrix({
         className="spec-table-scroll"
         style={{ overflow: fixedHeader ? 'auto' : undefined, overflowX: fixedHeader ? undefined : 'auto', maxHeight: fixedHeader ? '80vh' : undefined, border: '1px solid #e2e8f0', borderRadius: '10px' }}
       >
-        <table id="spec-matrix-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px', lineHeight: '1.5' }}>
-          <thead>
+        <table id="spec-matrix-table" style={{ '--spec-head-h': `${headHeight}px`, width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px', lineHeight: '1.5' }}>
+          <thead ref={theadRef}>
             <tr style={{ backgroundColor: 'var(--secondary-color)' }}>
               <th style={{ padding: '16px', borderBottom: '2px solid #cbd5e1', color: 'var(--header-font-color)', fontWeight: '700', width: '25%' }}>{featureLabel}</th>
               {productsToRender.map(product => {
