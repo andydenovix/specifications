@@ -66,6 +66,12 @@ export default function SpecMatrix({
     return () => observer.disconnect();
   }, [activeTab, isEmbed]);
 
+  // The sticky header row only sticks if the table's own box scrolls vertically, so give it a
+  // max height. Not when this page is itself inside an auto-resizing iframe (the iframe grows to
+  // fit the content, so a height tied to its viewport would keep shrinking).
+  const inIframe = typeof window !== 'undefined' && window.self !== window.top;
+  const fixedHeader = isEmbed || !inIframe;
+
   const visibleProducts = allProducts.filter(product => !hiddenItems[product]);
 
   const productsToRender = visibleProducts.filter(product => {
@@ -171,7 +177,7 @@ export default function SpecMatrix({
     <div className="spec-container" style={{ padding: '24px', fontFamily: 'var(--font-family)', color: 'var(--font-color)', background: '#fff', minHeight: isEmbed ? undefined : '100vh' }}>
 
       <style>{`
-        /* --- Sticky first column --- */
+        /* --- Sticky header row and first column (the header sticks within .spec-table-scroll) --- */
         #spec-matrix-table thead th {
           position: sticky;
           top: 0;
@@ -215,6 +221,7 @@ export default function SpecMatrix({
           .tabs-bar, .visitor-controls, header, footer, button, nav { display: none !important; }
           body, .spec-container { padding: 0 !important; margin: 0 !important; background: #fff !important; font-family: var(--font-family) !important; color: var(--font-color) !important; }
           div { overflow: visible !important; }
+          .spec-table-scroll { max-height: none !important; }
           table { width: 100% !important; border-collapse: collapse !important; font-size: 11px !important; }
           th, td { border: 1px solid #cbd5e1 !important; padding: 8px 10px !important; word-break: break-word !important; position: static !important; box-shadow: none !important; }
           th { color: var(--header-font-color) !important; background-color: var(--secondary-color) !important; }
@@ -267,7 +274,10 @@ export default function SpecMatrix({
         />
       )}
 
-      <div style={{ overflowX: 'auto', border: '1px solid #e2e8f0', borderRadius: '10px' }}>
+      <div
+        className="spec-table-scroll"
+        style={{ overflow: fixedHeader ? 'auto' : undefined, overflowX: fixedHeader ? undefined : 'auto', maxHeight: fixedHeader ? '80vh' : undefined, border: '1px solid #e2e8f0', borderRadius: '10px' }}
+      >
         <table id="spec-matrix-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px', lineHeight: '1.5' }}>
           <thead>
             <tr style={{ backgroundColor: 'var(--secondary-color)' }}>
