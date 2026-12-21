@@ -225,6 +225,11 @@ export default function SpecMatrix({
         }
 
         /* --- Row backgrounds (moved out of inline styles so hover can override) --- */
+        /* Separate (not collapsed) borders, on the cells: Safari leaves a pinned cell's collapsed
+           border behind when it sticks, opening a gap that scrolled text shows through. */
+        #spec-matrix-table tbody tr.data-row td {
+          border-bottom: 1px solid #e2e8f0;
+        }
         #spec-matrix-table tbody tr.data-row {
           background-color: #fff;
         }
@@ -308,7 +313,7 @@ export default function SpecMatrix({
         className="spec-table-scroll"
         style={{ overflow: fixedHeader ? 'auto' : undefined, overflowX: fixedHeader ? undefined : 'auto', maxHeight: fixedHeader ? '80vh' : undefined, border: '1px solid #e2e8f0', borderRadius: '10px' }}
       >
-        <table id="spec-matrix-table" style={{ '--spec-head-h': `${headHeight}px`, width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px', lineHeight: '1.5' }}>
+        <table id="spec-matrix-table" style={{ '--spec-head-h': `${headHeight}px`, width: '100%', borderCollapse: 'separate', borderSpacing: 0, textAlign: 'left', fontSize: '14px', lineHeight: '1.5' }}>
           <thead ref={theadRef}>
             <tr style={{ backgroundColor: 'var(--secondary-color)' }}>
               <th style={{ padding: '16px', borderBottom: '2px solid #cbd5e1', color: 'var(--header-font-color)', fontWeight: '700', width: '25%' }}>{featureLabel}</th>
@@ -350,7 +355,7 @@ export default function SpecMatrix({
                     </td>
                   </tr>
                   {visibleRows.map(({ featureName, rowData, id }) => (
-                    <tr key={`row-${id}`} className="data-row" style={{ borderBottom: '1px solid #e2e8f0' }}>
+                    <tr key={`row-${id}`} className="data-row">
                       <td style={{ padding: '14px 16px', fontWeight: '600', color: 'var(--font-color)', verticalAlign: 'top' }}>
                         {featureName}
                       </td>
