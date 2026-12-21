@@ -192,25 +192,33 @@ export default function SpecMatrix({
 
       <style>{`
         /* --- Sticky header row and first column (the header sticks within .spec-table-scroll) --- */
+        /* The -1px / -2px offsets overlap the pinned parts slightly: with collapsed borders the
+           browser can otherwise leave a sub-pixel gap that scrolled text shows through. */
         #spec-matrix-table thead th {
           position: sticky;
-          top: 0;
+          top: -1px;
           z-index: 3;
           background-color: var(--secondary-color);
         }
         #spec-matrix-table thead th:first-child {
+          left: -1px;
           z-index: 4;
         }
         /* Category rows stick below the header; each one is pushed off by the next. */
         #spec-matrix-table tbody tr.category-row td {
           position: sticky;
-          top: var(--spec-head-h, 0px);
+          top: calc(var(--spec-head-h, 0px) - 2px);
           z-index: 2;
           background-color: #f1f5f9;
         }
+        /* …and the category name stays in view when scrolling sideways. */
+        #spec-matrix-table .category-label {
+          position: sticky;
+          left: 16px;
+        }
         #spec-matrix-table tbody tr:not(.category-row) td:first-child {
           position: sticky;
-          left: 0;
+          left: -1px;
           z-index: 1;
           background-color: #fafafa;
           box-shadow: 2px 0 6px -2px rgba(0, 0, 0, 0.06);
@@ -244,6 +252,7 @@ export default function SpecMatrix({
           div { overflow: visible !important; }
           .spec-table-scroll { max-height: none !important; }
           table { width: 100% !important; border-collapse: collapse !important; font-size: 11px !important; }
+          .category-label { position: static !important; }
           th, td { border: 1px solid #cbd5e1 !important; padding: 8px 10px !important; word-break: break-word !important; position: static !important; box-shadow: none !important; }
           th { color: var(--header-font-color) !important; background-color: var(--secondary-color) !important; }
           td { color: var(--font-color) !important; }
@@ -337,7 +346,7 @@ export default function SpecMatrix({
                       colSpan={productsToRender.length + 1}
                       style={{ padding: '14px 16px', fontWeight: '800', color: 'var(--header-font-color)', borderBottom: '1px solid #cbd5e1', textTransform: 'uppercase', fontSize: '12px', letterSpacing: '0.06em' }}
                     >
-                      {categoryName}
+                      <span className="category-label">{categoryName}</span>
                     </td>
                   </tr>
                   {visibleRows.map(({ featureName, rowData, id }) => (
